@@ -2,54 +2,37 @@
 # Microcode instructions:
 W - Showing output
 Z - Showing output
-B - Showing output
-C - Showing output
-D - Showing output
-E - Showing output
-H - Showing output
-L - Showing output
-A - Showing output
-M - Showing output
+a - Show register select (1/3)
+b - Show register select (2/3)
+c - Show register select (3/3) - These 3 bits decodes into one of the 8 registers; B C D E H L M A, in that order
+d - Showing selected register
 ALU - Showing output
 FLAGS - Showing output
-SP1 - Showing output
-SP2 - Showing output
-PC1 - Showing output
-PC2 - Showing output
-Adder - Showing output
-Subtractor - Showing output
-AND - Showing output
-XOR - Showing output
-OR - Showing output
-NOT - Showing output
-RotR - Showing output
-RotL - Showing output
+S - Show register select (1/2)
+P - Show register select (2/2) - These 2 bits decodes into one of the 4 registers; SP1 SP2 PC1 PC2, in that order
+C - Showing selected register
+M - Selected math unit (1/3)
+T - Selected math unit (2/3)
+H - Selected math unit (3/3) - These 3 bits decodes into one of the 8 math units; Adder Subtractor AND XOR OR NOT RotR RotL, in that order
 
 W - Do write
 Z - Do write
-B - Do write
-C - Do write
-D - Do write
-E - Do write
-H - Do write
-L - Do write
-A - Do write
-M - Do Write
+a - Write register select (1/3)
+b - Write register select (2/3)
+c - Write register select (3/3)
+d - Do write selected register
 ALU - Do write
 FLAGS - Do write
-SP1 - Do write
-SP2 - Do write
-PC1 - Do write
-PC2 - Do write
-
-U = ALU
-F = FLAGS
-s, p = SP1, SP2
-P, C = PC1, PC2
+S - Write register select (1/2)
+P - Write register select (2/2)
+C - Do write selected register
 k = hold clock until memory address equals (clock still runs to increment the address in SAM but no data is processed until they're equal)
 i = Increment PC if set
 
-WZBCDEHLAMUFspPC+-&^|!><WZBCDEHLAMUFspPCki (42 bits)
+U = ALU
+F = FLAGS
+
+WZabcdUFSPCMTHWZabcdUFSPCki
 
 ! Notice
 We can possibly remove the FLAGS bits (showing output & do write) if we can't find a good reason to have them.
@@ -91,10 +74,10 @@ microcodeData: dict[list[int]] = {}
 
 # JMP (a16)
 microcodeData["JMP"] = [
-    0b000000000100000000000000000000000000000011, # m output enabled, hold clock, increment pc
-    0b000000000000000000000000000000000000000111, # pc2 do write, hold clock, increment pc
-    0b000000000000000000000000000000000000001000, # pc1 do write
-    0b000000000000000000000000000000000000000001, # increment pc (..01)
+    0b001101000000000000000000011, # m output enabled, hold clock, increment pc
+    0b000000000000000000000011111, # pc2 do write, hold clock, increment pc
+    0b000000000000000000000010100, # pc1 do write
+    0b000000000000000000000000001, # increment pc (..01)
 ]
 
 # CNZ (a16)
@@ -145,9 +128,9 @@ microcodeData["JMP"] = [
 
 # MVI ([B D H M C E L A], d8)
 microcodeData["MVI B"] = [
-    0b000000000100000000000000000000000000000011, # m output enabled, hold clock, increment pc
-    0b000000000100000000000000001000000000000000, # b do write
-    0b000000000000000000000000000000000000000001, # m output disabled, increment pc (..01)
+    0b001101000000000000000000011, # m output enabled, hold clock, increment pc
+    0b001101000000000000010000000, # b do write
+    0b000000000000000000000000001, # m output disabled, increment pc (..01)
 ]
 
 # LDAX (B D)
@@ -156,9 +139,9 @@ microcodeData["MVI B"] = [
 
 # MOV ([B C D E H L M A], [B C D E H L M A] but not M,M)
 microcodeData["MOV D,A"] = [
-    0b000000001000000000000000000000000000000000, # a output enabled
-    0b000000001000000000000000000010000000000000, # d do write
-    0b000000000000000000000000000000000000000001, # a output disabled ; increment pc (..01)
+    0b001111000000000000000000000, # a output enabled
+    0b001111000000000001010000000, # d do write
+    0b000000000000000000000000001, # a output disabled ; increment pc (..01)
 ]
 
 ## 8bit Arithmetic
@@ -177,11 +160,11 @@ microcodeData["MOV D,A"] = [
 # ADD (B C D E H L M A)
 
 microcodeData["ADD B"] = [
-    0b001000000000000010000000000000000000000000, # b output enabled ; adder output enabled
-    0b001000000000000010000000000000000010000000, # alu do write
-    0b000000000010000010000000000000000000000000, # b output disabled ; alu output enabled
-    0b000000000010000010000000000000001000000000, # a write
-    0b000000000000000000000000000000000000000001, # alu output disabled ; adder output disabled ; increment pc (..01)
+    0b000001000000000000000000000, # b output enabled ; adder output enabled
+    0b000001000000000000001000000, # alu do write
+    0b000000100000000000000000000, # b output disabled ; alu output enabled
+    0b000000100000000011110000000, # a write
+    0b000000000000000000000000001, # alu output disabled ; increment pc (..01)
 ]
 
 # ADC (B C D E H L M A)
