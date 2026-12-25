@@ -15,15 +15,16 @@ class RegistersHandler:
         self.E = EightBitRegister()
         self.H = EightBitRegister()
         self.L = EightBitRegister()
-        self.MEMORY = SAMSourcedRegister(None)
+        self.M = SAMPointerRegister(None, None, None) # Value at the memory location addressed by SAM_ADDR
 
         self.A = EightBitRegister() # accumulator
         self.A_TEMP = EightBitRegister() # holds the 2nd operand to the ALU
         self.ALU_OUT = ALUSourcedRegister(None) # temporarily holds the result of the accumulator
 
         self.FLAGS = EightBitRegister()
+        self.INSTRUCTION = EightBitRegister()
 
-        # 16-bits
+        # 16-bits (the first register is the high byte, the second is the low byte)
         self.SP_1 = EightBitRegister()
         self.SP_2 = EightBitRegister()
         
@@ -33,10 +34,13 @@ class RegistersHandler:
         self.SAM_ADDR_1 = EightBitRegister()
         self.SAM_ADDR_2 = EightBitRegister()
 
-    def read16Bits(self, reg1: EightBitRegister=None, reg2: EightBitRegister=None) -> int:
+
+    @classmethod
+    def read16Bits(cls, reg1: EightBitRegister=None, reg2: EightBitRegister=None) -> int:
         return (reg1.getValue() << 8) | reg2.getValue()
 
-    def write16Bits(self, reg1: EightBitRegister=None, reg2: EightBitRegister=None, value: int=0) -> None:
+    @classmethod
+    def write16Bits(cls, reg1: EightBitRegister=None, reg2: EightBitRegister=None, value: int=0) -> None:
         value &= 0b11111111_11111111
         reg1.write( value >> 8 ) # top 8 bits
         reg2.write( value & 0b1111_1111 ) # bottom 8 bits
@@ -69,14 +73,17 @@ class BusRegisterWrapper(EightBitRegister):
 
 
 
-class SAMSourcedRegister(EightBitRegister):
-    def __init__(self, SAM: MemorySAM):
+class SAMPointerRegister(EightBitRegister):
+    def __init__(self, SAM: MemorySAM, addr1: EightBitRegister=None, addr2: EightBitRegister=None):
         self.SAM = SAM
+        self.addr1 = addr1
+        self.addr2 = addr2
     
+    # Right now im just going to probe & poke the memory directly, but the microcode should already wait if everything is correct
     def getValue(self):
-        return self.SAM.read()
+        return self.SAM.data[ RegistersHandler.read16Bits(self.addr1, self.addr2) ]
     def write(self, value = 0):
-        self.SAM.write( value & 0b1111_1111 )
+        self.SAM.data[ RegistersHandler.read16Bits(self.addr1, self.addr2) ] = (value & 0b1111_1111)
 
 class ALUSourcedRegister(EightBitRegister):
     def __init__(self, ALU: ALUManager):
